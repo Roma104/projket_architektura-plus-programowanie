@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="EShop.Application.Tests/EShop.Application.Tests.csproj" />
+  <Project Path="EShop.Application/EShop.Application.csproj" />
+  <Project Path="EShopService/EShopService.csproj" />
+</Solution>
