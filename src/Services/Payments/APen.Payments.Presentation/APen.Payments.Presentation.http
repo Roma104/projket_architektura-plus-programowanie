@@ -1,0 +1,11 @@
+@APen.Payments.Presentation_HostAddress = http://localhost:5278
+
+GET {{APen.Payments.Presentation_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{APen.Payments.Presentation_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

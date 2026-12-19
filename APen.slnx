@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Services/" />
+  <Folder Name="/src/Services/Goals/">
+    <Project Path="src/Services/Goals/APen.Goals.Application/APen.Goals.Application.csproj" />
+    <Project Path="src/Services/Goals/APen.Goals.Domain/APen.Goals.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Payments/">
+    <Project Path="src/Services/Payments/APen.Payments.Application/APen.Payments.Application.csproj" />
+    <Project Path="src/Services/Payments/APen.Payments.Domain/APen.Payments.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Projects/">
+    <Project Path="src/Services/Projects/APen.Projects.Application/APen.Projects.Application.csproj" />
+    <Project Path="src/Services/Projects/APen.Projects.Domain/APen.Projects.Domain.csproj" />
+  </Folder>
+</Solution>
