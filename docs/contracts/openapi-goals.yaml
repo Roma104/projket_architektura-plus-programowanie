@@ -1,0 +1,348 @@
+openapi: 3.1.0
+info:
+  title: a pen – Goals & Statistics Service API
+  version: 1.0.0
+  description: >
+    Kontrakt sieciowy (Contract-First) dla mikroserwisu **Cele i statystyki (Core Domain)**
+    w aplikacji pisarskiej „a pen”. Obsługuje cykl życia agregatu `WritingGoal` (wyznaczanie celów,
+    rejestrowanie postępu słów z mikroserwisu `Projekty i pisanie` oraz wcześniejsze zakończenie celu).
+
+servers:
+  - url: http://localhost:5010
+    description: Środowisko lokalne (localhost)
+  - url: http://goals-service:8080
+    description: Sieć wewnętrzna Docker Compose
+
+paths:
+  /api/v1/goals:
+    post:
+      operationId: setGoal
+      summary: Wyznacza nowy cel pisarski w kalendarzu autora
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetGoalRequest'
+            examples:
+              monthlyNovelGoal:
+                summary: Cel miesięczny 50 000 słów
+                value:
+                  authorId: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                  title: "NaNoWriMo – Szkic powieści"
+                  targetWords: 50000
+                  startDate: "2026-11-01T00:00:00Z"
+                  deadline: "2026-11-30T23:59:59Z"
+                  completionPolicyType: "WordCount"
+      responses:
+        '201':
+          description: Cel pisarski został utworzony w stanie Active
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoalResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/goals/{goalId}:
+    get:
+      operationId: getGoalById
+      summary: Pobiera aktualny stan i postęp wskazanego celu pisarskiego
+      parameters:
+        - $ref: '#/components/parameters/GoalIdPath'
+      responses:
+        '200':
+          description: Szczegóły celu pisarskiego
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoalResponse'
+              examples:
+                activeGoal:
+                  summary: Aktywny cel w trakcie realizacji
+                  value:
+                    goalId: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+                    authorId: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    title: "NaNoWriMo – Szkic powieści"
+                    status: "Active"
+                    targetWords: 50000
+                    currentWords: 12450
+                    startDate: "2026-11-01T00:00:00Z"
+                    deadline: "2026-11-30T23:59:59Z"
+                    completedAt: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/goals/{goalId}/progress:
+    post:
+      operationId: recordGoalProgress
+      summary: Rejestruje przyrost słów (deltaWords) po zapisaniu rozdziału
+      parameters:
+        - $ref: '#/components/parameters/GoalIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordGoalProgressRequest'
+            examples:
+              chapterSavedDelta:
+                summary: Zapis rozdziału (+1250 słów)
+                value:
+                  projectId: "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                  deltaWords: 1250
+                  recordedAt: "2026-11-12T18:30:00Z"
+      responses:
+        '200':
+          description: Postęp został zaktualizowany (cel pozostał Active lub przeszedł w Completed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoalResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/goals/{goalId}/cancel:
+    post:
+      operationId: cancelGoalEarlier
+      summary: Ręcznie kończy aktywny cel pisarski przed upływem deadline'u
+      parameters:
+        - $ref: '#/components/parameters/GoalIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelGoalEarlierRequest'
+            examples:
+              authorCancellation:
+                summary: Przerwanie celu przez autora
+                value:
+                  reason: "Zmiana harmonogramu wydawniczego"
+      responses:
+        '200':
+          description: Cel przeszedł w stan końcowy CancelledEarlier
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoalResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unikalny klucz UUID gwarantujący idempotentność operacji mutujących (POST).
+      schema:
+        type: string
+        format: uuid
+    GoalIdPath:
+      name: goalId
+      in: path
+      required: true
+      description: Silnie typowany identyfikator celu (GoalId).
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    SetGoalRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - authorId
+        - targetWords
+        - startDate
+        - deadline
+        - completionPolicyType
+      properties:
+        authorId:
+          type: string
+          format: uuid
+        title:
+          type: [string, 'null']
+          maxLength: 120
+          pattern: '^[a-zA-Z0-9ąćęłńóśźżĄĆĘŁŃÓŚŹŻ \-–]+$'
+        targetWords:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+          description: Docelowa liczba słów (Value Object WordCount > 0).
+        startDate:
+          type: string
+          format: date-time
+        deadline:
+          type: string
+          format: date-time
+        completionPolicyType:
+          type: string
+          enum:
+            - WordCount
+            - DailyStreak
+
+    RecordGoalProgressRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - projectId
+        - deltaWords
+        - recordedAt
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        deltaWords:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          description: Przyrost słów z bieżącej sesji pisania (Value Object WordCount >= 0).
+        recordedAt:
+          type: string
+          format: date-time
+
+    CancelGoalEarlierRequest:
+      type: object
+      additionalProperties: false
+      required: []
+      properties:
+        reason:
+          type: [string, 'null']
+          maxLength: 250
+
+    GoalResponse:
+      type: object
+      required:
+        - goalId
+        - authorId
+        - status
+        - targetWords
+        - currentWords
+        - startDate
+        - deadline
+      properties:
+        goalId:
+          type: string
+          format: uuid
+        authorId:
+          type: string
+          format: uuid
+        title:
+          type: [string, 'null']
+          maxLength: 120
+        status:
+          type: string
+          enum:
+            - Active
+            - Completed
+            - CancelledEarlier
+            - Expired
+        targetWords:
+          type: integer
+          minimum: 1
+        currentWords:
+          type: integer
+          minimum: 0
+        startDate:
+          type: string
+          format: date-time
+        deadline:
+          type: string
+          format: date-time
+        completedAt:
+          type: [string, 'null']
+          format: date-time
+
+    ProblemDetails:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - errorCode
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: [string, 'null']
+        instance:
+          type: [string, 'null']
+        errorCode:
+          type: string
+          description: Kod wyjątku domenowego (np. INVALID_GOAL_STATE_TRANSITION, GOAL_TARGET_NOT_REACHED).
+          pattern: '^[A-Z0-9_]+$'
+
+  responses:
+    BadRequest:
+      description: Błąd składniowy żądania lub brak wymaganego nagłówka Idempotency-Key
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    NotFound:
+      description: Nie znaleziono zasobu o podanym identyfikatorze
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Conflict:
+      description: Naruszenie maszyny stanów (np. InvalidGoalStateTransitionException) lub konflikt Idempotency-Key
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    UnprocessableEntity:
+      description: Naruszenie niezmiennika domenowego (np. Deadline <= StartDate lub GoalTargetNotReachedException)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ServiceUnavailable:
+      description: Usługa tymczasowo niedostępna
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
