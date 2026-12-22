@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/Services/" />
+  <Folder Name="/Services/Goals/">
+    <Project Path="src/Services/Goals/APen.Goals.Infrastructure/APen.Goals.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/" />
   <Folder Name="/src/Services/" />
   <Folder Name="/src/Services/Goals/">

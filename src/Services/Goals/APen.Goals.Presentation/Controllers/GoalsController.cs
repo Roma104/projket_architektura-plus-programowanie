@@ -78,4 +78,26 @@ public sealed class GoalsController : ControllerBase
             return Conflict(new { errorCode = ex.Code, detail = ex.Message });
         }
     }
+
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<GoalDto>>> GetAllGoals(CancellationToken ct)
+    {
+        var goals = await _goalService.GetAllGoalsAsync(ct);
+        return Ok(goals);
+    }
+
+    [HttpDelete("{goalId:guid}")]
+    public async Task<IActionResult> DeleteGoal(Guid goalId, CancellationToken ct)
+    {
+        try
+        {
+            await _goalService.DeleteGoalAsync(goalId, ct);
+            return NoContent();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { errorCode = "GOAL_NOT_FOUND", detail = ex.Message });
+        }
+    }
+
 }

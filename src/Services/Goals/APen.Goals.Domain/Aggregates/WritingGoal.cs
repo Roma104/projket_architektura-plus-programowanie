@@ -17,6 +17,13 @@ public sealed class ProgressEntry
     public WordCount DeltaWords { get; private set; }
     public DateTime RecordedAt { get; private set; }
 
+    private ProgressEntry()
+    {
+        DeltaWords = null!;
+    }
+
+
+
     internal ProgressEntry(WordCount deltaWords, DateTime recordedAt)
     {
         Id = Guid.NewGuid();
@@ -38,6 +45,13 @@ public sealed class WritingGoal
     public GoalPeriod Period { get; private set; }
     public DateTime? CompletedAt { get; private set; }
     public IReadOnlyCollection<ProgressEntry> ProgressEntries => _progressEntries.AsReadOnly();
+
+    private WritingGoal()
+    {
+        TargetWords = null!;
+        CurrentWords = null!;
+        Period = null!;
+    }
 
     private WritingGoal(Guid id, Guid authorId, string? title, WordCount targetWords, GoalPeriod period)
     {

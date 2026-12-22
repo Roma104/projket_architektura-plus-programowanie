@@ -8,4 +8,7 @@ public interface IGoalService
     Task<GoalDto?> GetGoalByIdAsync(Guid goalId, CancellationToken ct = default);
     Task<GoalDto> RecordProgressAsync(Guid goalId, RecordProgressRequest request, CancellationToken ct = default);
     Task<GoalDto> CancelGoalEarlierAsync(Guid goalId, CancellationToken ct = default);
+    Task<IReadOnlyList<GoalDto>> GetAllGoalsAsync(CancellationToken ct = default);
+    Task DeleteGoalAsync(Guid goalId, CancellationToken ct = default);
+
 }

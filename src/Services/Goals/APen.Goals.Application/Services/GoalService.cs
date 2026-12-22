@@ -52,6 +52,21 @@ public sealed class GoalService : IGoalService
         return MapToDto(goal);
     }
 
+        public async Task<IReadOnlyList<GoalDto>> GetAllGoalsAsync(CancellationToken ct = default)
+    {
+        var goals = await _repository.GetAllAsync(ct);
+        return goals.Select(MapToDto).ToList();
+    }
+
+    public async Task DeleteGoalAsync(Guid goalId, CancellationToken ct = default)
+    {
+        var goal = await _repository.GetByIdAsync(goalId, ct)
+            ?? throw new KeyNotFoundException($"Goal {goalId} was not found.");
+
+        await _repository.DeleteAsync(goal, ct);
+    }
+
+
     private static GoalDto MapToDto(WritingGoal goal) => new(
         goal.Id,
         goal.AuthorId,
